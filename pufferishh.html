@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pufferishh — video editing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Inter+Tight:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #e8e8e8;
+  --green-dim: #aaaaaa;
+  --green-glow: rgba(255,255,255,0.04);
+  --blue: #cccccc;
+  --blue-dim: #888888;
+  --blue-glow: rgba(255,255,255,0.03);
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --surface2: #181818;
+  --border: rgba(255,255,255,0.07);
+  --text: #f0f0f0;
+  --text-dim: #888888;
+  --text-muted: #444444;
+  --accent: #ffffff;
+  --radius: 14px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 2px; }
+
+/* ── NOISE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.4;
+}
+
+/* ── GLOW ORBS ── */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(120px);
+  pointer-events: none;
+  z-index: 0;
+}
+.orb-1 { width: 500px; height: 500px; background: rgba(255,255,255,0.025); top: -100px; left: -150px; }
+.orb-2 { width: 400px; height: 400px; background: rgba(255,255,255,0.015); bottom: 100px; right: -100px; }
+.orb-3 { width: 300px; height: 300px; background: rgba(255,255,255,0.02); top: 50%; left: 60%; }
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 20px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  backdrop-filter: blur(20px);
+  background: rgba(8,12,16,0.7);
+  border-bottom: 1px solid var(--border);
+}
+
+.logo {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 800;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+.logo span { color: var(--text-dim); }
+
+.nav-links { display: flex; gap: 32px; align-items: center; }
+.nav-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--text-dim); }
+
+.nav-cta {
+  background: var(--green);
+  color: #000 !important;
+  font-weight: 600 !important;
+  padding: 9px 20px;
+  border-radius: 8px;
+  transition: opacity 0.2s !important;
+}
+.nav-cta:hover { opacity: 0.85; color: #000 !important; }
+
+/* ── SECTIONS ── */
+section {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 140px 40px 80px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  margin-bottom: 32px;
+  width: fit-content;
+}
+.hero-tag::before {
+  content: '';
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+h1 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(44px, 7vw, 80px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  margin-bottom: 24px;
+}
+h1 .accent { color: var(--accent); }
+h1 .accent-blue { color: var(--text-dim); }
+
+.hero-sub {
+  font-size: 17px;
+  color: var(--text-dim);
+  max-width: 540px;
+  margin-bottom: 48px;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+.hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.btn-primary {
+  background: var(--accent);
+  color: #000;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 14px 28px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(255,255,255,0.15);
+  opacity: 0.9;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-dim);
+  font-weight: 400;
+  font-size: 14px;
+  padding: 14px 28px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.2s, color 0.2s;
+}
+.btn-ghost:hover { border-color: var(--text-dim); color: var(--text-dim); }
+
+.hero-stats {
+  display: flex;
+  gap: 48px;
+  margin-top: 72px;
+  padding-top: 48px;
+  border-top: 1px solid var(--border);
+}
+.stat-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+}
+.stat-num span { color: var(--text-dim); }
+.stat-label { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* ── PRICING ── */
+#pricing {
+  padding: 100px 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.section-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 16px;
+}
+.section-sub {
+  color: var(--text-dim);
+  max-width: 480px;
+  margin-bottom: 56px;
+  font-weight: 300;
+}
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.plan-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 32px 28px;
+  position: relative;
+  transition: transform 0.2s, border-color 0.2s;
+  overflow: hidden;
+}
+.plan-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,0.15); }
+
+.plan-card.featured {
+  border-color: rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.03);
+}
+.plan-card.featured::before {
+  content: 'ยอดนิยม';
+  position: absolute;
+  top: 16px; right: 16px;
+  background: var(--accent);
+  color: #000;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+  border-radius: 100px;
+}
+
+.plan-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 16px;
+}
+.plan-price {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -2px;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.plan-price sup { font-size: 20px; vertical-align: top; margin-top: 8px; font-weight: 400; }
+.plan-period { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+.plan-features { list-style: none; margin-bottom: 32px; }
+.plan-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-dim);
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.plan-features li:last-child { border-bottom: none; }
+.plan-features li::before {
+  content: '✓';
+  color: var(--text-dim);
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.plan-btn {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.plan-btn:hover { border-color: rgba(255,255,255,0.3); color: var(--text); }
+.plan-card.featured .plan-btn {
+  background: var(--accent);
+  color: #000;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.plan-card.featured .plan-btn:hover { opacity: 0.85; }
+
+/* ── QUEUE TRACKER ── */
+#queue {
+  padding: 100px 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.queue-board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.queue-col {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.queue-col-header {
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-wait { background: #444; }
+.dot-cut { background: #aaa; animation: pulse 1.5s ease-in-out infinite; }
+.dot-review { background: #888; animation: pulse 1.5s ease-in-out infinite; }
+.dot-done { background: #ddd; }
+
+.queue-items { padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 200px; }
+
+.queue-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: default;
+  transition: border-color 0.2s;
+}
+.queue-card:hover { border-color: rgba(255,255,255,0.1); }
+
+.qc-id {
+  font-size: 10px;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+.qc-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.qc-type {
+  font-size: 11px;
+  color: var(--text-dim);
+  background: rgba(255,255,255,0.04);
+  border-radius: 4px;
+  padding: 2px 7px;
+  display: inline-block;
+}
+.qc-days {
+  float: right;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.empty-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ── PORTFOLIO ── */
+#portfolio {
+  padding: 100px 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.portfolio-item {
+  border-radius: var(--radius);
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 16/10;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  group: true;
+}
+
+.portfolio-thumb {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  transition: transform 0.3s;
+  position: relative;
+}
+
+.portfolio-thumb::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.thumb-1 { background: linear-gradient(135deg, #0a2010 0%, #0d2f1a 100%); }
+.thumb-2 { background: linear-gradient(135deg, #0a1525 0%, #0d2040 100%); }
+.thumb-3 { background: linear-gradient(135deg, #1a0a20 0%, #200d35 100%); }
+.thumb-4 { background: linear-gradient(135deg, #1a1000 0%, #302000 100%); }
+.thumb-5 { background: linear-gradient(135deg, #001a1a 0%, #002828 100%); }
+.thumb-6 { background: linear-gradient(135deg, #1a0010 0%, #2d0020 100%); }
+
+/* Animated waveform in thumbnails */
+.waveform {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+  opacity: 0.6;
+}
+.waveform span {
+  display: block;
+  width: 3px;
+  border-radius: 2px;
+  animation: wave 1.2s ease-in-out infinite;
+}
+.thumb-1 .waveform span { background: #aaa; }
+.thumb-2 .waveform span { background: #888; }
+.thumb-3 .waveform span { background: #ccc; }
+.thumb-4 .waveform span { background: #999; }
+.thumb-5 .waveform span { background: #bbb; }
+.thumb-6 .waveform span { background: #777; }
+
+.waveform span:nth-child(1) { height: 20px; animation-delay: 0s; }
+.waveform span:nth-child(2) { height: 35px; animation-delay: 0.1s; }
+.waveform span:nth-child(3) { height: 28px; animation-delay: 0.2s; }
+.waveform span:nth-child(4) { height: 40px; animation-delay: 0.3s; }
+.waveform span:nth-child(5) { height: 22px; animation-delay: 0.4s; }
+.waveform span:nth-child(6) { height: 32px; animation-delay: 0.5s; }
+.waveform span:nth-child(7) { height: 18px; animation-delay: 0.6s; }
+.waveform span:nth-child(8) { height: 36px; animation-delay: 0.7s; }
+.waveform span:nth-child(9) { height: 25px; animation-delay: 0.8s; }
+.waveform span:nth-child(10) { height: 30px; animation-delay: 0.9s; }
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.4); }
+}
+
+.portfolio-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+}
+.portfolio-item:hover .portfolio-overlay { opacity: 1; }
+.portfolio-item:hover .portfolio-thumb { transform: scale(1.03); }
+
+.pf-info { }
+.pf-title { font-size: 14px; font-weight: 600; }
+.pf-tag { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+.play-btn {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px; height: 44px;
+  background: rgba(255,255,255,0.08);
+  border: 1.5px solid rgba(255,255,255,0.35);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.3s;
+  backdrop-filter: blur(8px);
+}
+.portfolio-item:hover .play-btn { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.play-icon { color: #fff; font-size: 16px; margin-left: 2px; }
+
+/* ── ESTIMATOR ── */
+#estimate {
+  padding: 100px 40px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.estimate-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.estimate-form-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 36px;
+}
+
+.form-group { margin-bottom: 20px; }
+.form-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+}
+
+.form-control {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: var(--text);
+  font-family: 'Inter Tight', sans-serif;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-control:focus { border-color: var(--text-dim); }
+.form-control option { background: var(--surface2); }
+
+.chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+.chip:hover { border-color: rgba(255,255,255,0.15); color: var(--text); }
+.chip.active { border-color: var(--text-dim); background: rgba(255,255,255,0.05); color: var(--text-dim); font-weight: 500; }
+
+.estimate-result {
+  position: sticky;
+  top: 100px;
+}
+
+.result-card {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: var(--radius);
+  padding: 36px;
+  margin-bottom: 16px;
+}
+
+.result-label { font-size: 12px; color: var(--text-muted); font-weight: 600; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+
+.result-price {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -3px;
+  background: var(--accent);
+  
+  
+  
+  margin-bottom: 4px;
+}
+.result-note { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+.result-breakdown { margin-bottom: 28px; }
+.breakdown-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.breakdown-item:last-child { border-bottom: none; }
+.breakdown-item span:last-child { color: var(--text); font-weight: 500; }
+
+.result-days {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: var(--text-dim);
+}
+.result-days strong { color: var(--text-dim); font-family: 'IBM Plex Mono', monospace; font-size: 18px; }
+
+/* ── CONTACT / ORDER ── */
+#contact {
+  padding: 100px 40px;
+  max-width: 800px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.contact-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 64px 48px;
+  position: relative;
+  overflow: hidden;
+}
+.contact-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 60%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+}
+
+.contact-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 16px;
+}
+.contact-sub { color: var(--text-dim); font-weight: 300; margin-bottom: 40px; font-size: 16px; }
+
+.contact-links { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.contact-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.contact-link:hover { border-color: var(--text-dim); color: var(--text-dim); background: rgba(255,255,255,0.02); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+.footer-text { font-size: 13px; color: var(--text-muted); }
+.footer-logo { font-family: 'IBM Plex Mono', monospace; font-weight: 800; font-size: 14px; }
+.footer-logo span { color: var(--text-dim); }
+
+/* ── DIVIDER ── */
+.section-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ── ANIMATIONS ── */
+.fade-in {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.fade-in.visible { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 20px; }
+  .nav-links { display: none; }
+  #hero, #pricing, #queue, #portfolio, #estimate, #contact { padding-left: 20px; padding-right: 20px; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .queue-board { grid-template-columns: repeat(2, 1fr); }
+  .portfolio-grid { grid-template-columns: repeat(2, 1fr); }
+  .estimate-wrap { grid-template-columns: 1fr; }
+  .estimate-result { position: static; }
+  .hero-stats { flex-wrap: wrap; gap: 28px; }
+  footer { flex-direction: column; gap: 12px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- Orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">pufferishh<span>.</span></div>
+  <div class="nav-links">
+    <a href="#pricing">ราคา</a>
+    <a href="#queue">คิว</a>
+    <a href="#portfolio">ผลงาน</a>
+    <a href="#estimate">ประเมินราคา</a>
+    <a href="#contact" class="nav-cta">สั่งงาน →</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-tag">รับตัดต่อวิดีโอ — ส่งไวภายใน 2–5 วัน</div>
+  <h1>
+    ตัดต่อที่<br>
+    <span class="accent">สวย</span> ที่สุด<br>
+    <span class="accent-blue">ราคา</span> คุ้มที่สุด
+  </h1>
+  <p class="hero-sub">
+    ตัดต่อคลิป Reels, YouTube, TikTok และงาน event ทุกประเภท  
+    มืออาชีพ รวดเร็ว ตรงเวลา เริ่มต้นเพียง <strong style="color:var(--text-dim)">149 บาท</strong>
+  </p>
+  <div class="hero-btns">
+    <a href="#estimate" class="btn-primary">✦ ประเมินราคาฟรี</a>
+    <a href="#portfolio" class="btn-ghost">ดูผลงาน →</a>
+  </div>
+  <div class="hero-stats">
+    <div>
+      <!-- ✏️ แก้ตัวเลข: จำนวนงานที่ผ่านมา -->
+      <div class="stat-num">50<span>+</span></div>
+      <div class="stat-label">งานที่ผ่านมา</div>
+    </div>
+    <div>
+      <!-- ✏️ แก้ตัวเลข: วันทำงาน เช่น 1–3 หรือ 3–7 -->
+      <div class="stat-num">2<span>–5</span></div>
+      <div class="stat-label">วันทำงาน</div>
+    </div>
+    <div>
+      <!-- ✏️ แก้ตัวเลข: ราคาเริ่มต้น -->
+      <div class="stat-num">149<span>฿</span></div>
+      <div class="stat-label">เริ่มต้นที่</div>
+    </div>
+    <div>
+      <!-- ✏️ แก้ตัวเลข: อัตราความพึงพอใจ -->
+      <div class="stat-num">100<span>%</span></div>
+      <div class="stat-label">แก้ไขฟรี</div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="fade-in">
+    <div class="section-label">ราคา</div>
+    <div class="section-title">แพ็กเกจที่เหมาะกับทุกงาน</div>
+    <p class="section-sub">เริ่มต้น 149 บาท จนถึงงาน custom ระดับ premium — ทุก package มีแก้ไขฟรีอย่างน้อย 1 ครั้ง</p>
+  </div>
+
+  <div class="pricing-grid fade-in">
+    <!-- Starter -->
+    <div class="plan-card">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price"><sup>฿</sup>149</div>
+      <div class="plan-period">ต่องาน / สั้น ≤ 1 นาที</div>
+      <ul class="plan-features">
+        <li>คลิปสั้น Reels / TikTok</li>
+        <li>ตัดต่อพร้อม sub อย่างง่าย</li>
+        <li>เพลง background 1 เพลง</li>
+        <li>ส่ง 1080p ภายใน 2 วัน</li>
+        <li>แก้ไขฟรี 1 รอบ</li>
+      </ul>
+      <button class="plan-btn" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">เลือกแพ็กนี้</button>
+    </div>
+
+    <!-- Standard (featured) -->
+    <div class="plan-card featured">
+      <div class="plan-name">Standard</div>
+      <div class="plan-price"><sup>฿</sup>399</div>
+      <div class="plan-period">ต่องาน / ≤ 5 นาที</div>
+      <ul class="plan-features">
+        <li>YouTube / Vlog / Content</li>
+        <li>Subtitle + Motion text</li>
+        <li>Color grading</li>
+        <li>เอฟเฟกต์ transition</li>
+        <li>ส่ง 4K ภายใน 3–4 วัน</li>
+        <li>แก้ไขฟรี 2 รอบ</li>
+      </ul>
+      <button class="plan-btn" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">เลือกแพ็กนี้</button>
+    </div>
+
+    <!-- Premium -->
+    <div class="plan-card">
+      <div class="plan-name">Premium</div>
+      <div class="plan-price"><sup>฿</sup>999<span style="font-size:22px;letter-spacing:0">+</span></div>
+      <div class="plan-period">ต่องาน / งาน custom</div>
+      <ul class="plan-features">
+        <li>Event / MV / งานซับซ้อน</li>
+        <li>Motion graphics & animation</li>
+        <li>Color grading advanced</li>
+        <li>Sound design + mixing</li>
+        <li>ส่ง 4K ภายใน 5–7 วัน</li>
+        <li>แก้ไขฟรีไม่จำกัด</li>
+      </ul>
+      <button class="plan-btn" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">ปรึกษาก่อน</button>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- QUEUE -->
+<section id="queue">
+  <div class="fade-in">
+    <div class="section-label">สถานะคิว</div>
+    <div class="section-title">งานในระบบตอนนี้</div>
+    <p class="section-sub">อัปเดตแบบ real-time — เช็กได้ว่างานคุณอยู่ตรงไหน</p>
+  </div>
+
+  <div class="queue-board fade-in">
+
+    <!-- ✏️ คอลัมน์ 1: เพิ่งสั่ง — แก้ชื่อลูกค้า, หมายเลข #PF-xxx, ประเภทงานได้เลย -->
+    <!-- ✏️ เลขในหัว (2) = จำนวนการ์ดในคอลัมน์นี้ -->
+    <div class="queue-col">
+      <div class="queue-col-header">
+        <div class="status-dot dot-wait"></div>
+        เพิ่งสั่ง
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">2</span>
+      </div>
+      <div class="queue-items">
+        <div class="queue-card">
+          <div class="qc-id">#PF-031 <span class="qc-days">วันนี้</span></div>
+          <div class="qc-name">คุณ Mint</div>
+          <div class="qc-type">Reels / Standard</div>
+        </div>
+        <div class="queue-card">
+          <div class="qc-id">#PF-032 <span class="qc-days">วันนี้</span></div>
+          <div class="qc-name">คุณ Beam</div>
+          <div class="qc-type">YouTube / Starter</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ คอลัมน์ 2: กำลังตัดต่อ — แก้ชื่อ, หมายเลข, วันที่ทำถึงได้เลย -->
+    <div class="queue-col">
+      <div class="queue-col-header">
+        <div class="status-dot dot-cut"></div>
+        กำลังตัดต่อ
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">1</span>
+      </div>
+      <div class="queue-items">
+        <div class="queue-card" style="border-color:rgba(255,255,255,0.12);">
+          <div class="qc-id">#PF-029 <span class="qc-days">วัน 2</span></div>
+          <div class="qc-name">คุณ Noon</div>
+          <div class="qc-type">Event / Premium</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ คอลัมน์ 3: ตรวจงาน/รอ revise -->
+    <div class="queue-col">
+      <div class="queue-col-header">
+        <div class="status-dot dot-review"></div>
+        ตรวจงาน
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">1</span>
+      </div>
+      <div class="queue-items">
+        <div class="queue-card" style="border-color:rgba(255,255,255,0.1);">
+          <div class="qc-id">#PF-028 <span class="qc-days">วัน 4</span></div>
+          <div class="qc-name">คุณ Title</div>
+          <div class="qc-type">TikTok / Standard</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ คอลัมน์ 4: เสร็จแล้ว — แก้เลข (28) ให้ตรงกับจำนวนงานจริง -->
+    <!-- ✏️ "งานก่อนหน้า 26 งาน" แก้ตัวเลขให้ตรงด้วย -->
+    <div class="queue-col">
+      <div class="queue-col-header">
+        <div class="status-dot dot-done"></div>
+        เสร็จแล้ว ✓
+        <span style="margin-left:auto;font-size:11px;color:var(--text-muted);">28</span>
+      </div>
+      <div class="queue-items">
+        <div class="queue-card" style="border-color:rgba(255,255,255,0.08);">
+          <div class="qc-id">#PF-027 <span class="qc-days">3 ว.ก่อน</span></div>
+          <div class="qc-name">คุณ Win</div>
+          <div class="qc-type">MV / Premium</div>
+        </div>
+        <div class="queue-card" style="border-color:rgba(255,255,255,0.08);">
+          <div class="qc-id">#PF-026 <span class="qc-days">5 ว.ก่อน</span></div>
+          <div class="qc-name">คุณ Palm</div>
+          <div class="qc-type">Vlog / Standard</div>
+        </div>
+        <div class="empty-col" style="color:var(--text-muted);font-size:12px;">+ งานก่อนหน้า 26 งาน</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- PORTFOLIO -->
+<section id="portfolio">
+  <div class="fade-in">
+    <div class="section-label">ผลงาน</div>
+    <div class="section-title">งานที่ผ่านมา</div>
+    <p class="section-sub">ตัวอย่างงานที่ส่งให้ลูกค้าจริง — hover เพื่อดูรายละเอียด</p>
+  </div>
+
+  <div class="portfolio-grid fade-in">
+
+    <!-- ✏️ ผลงานชิ้นที่ 1 — แก้ pf-title และ pf-tag ได้เลย -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-1">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <div class="pf-title">Travel Reel — เชียงใหม่</div>
+          <div class="pf-tag">Reels · Starter</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ ผลงานชิ้นที่ 2 -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-2">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <div class="pf-title">Product Review YouTube</div>
+          <div class="pf-tag">YouTube · Standard</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ ผลงานชิ้นที่ 3 -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-3">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <div class="pf-title">งานแต่งงาน Highlight</div>
+          <div class="pf-tag">Event · Premium</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ ผลงานชิ้นที่ 4 -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-4">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <div class="pf-title">Brand Commercial 30s</div>
+          <div class="pf-tag">Ad · Standard</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ✏️ ผลงานชิ้นที่ 5 -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-5">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <div class="pf-title">TikTok Gaming Montage</div>
+          <div class="pf-tag">TikTok · Starter</div>
+        </div>
+      </div>
+    </div>
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-6">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+    <!-- ✏️ ผลงานชิ้นที่ 6 -->
+    <div class="portfolio-item">
+      <div class="portfolio-thumb thumb-6">
+        <div class="waveform">
+          <span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="play-btn"><span class="play-icon">▶</span></div>
+      <div class="portfolio-overlay">
+        <div class="pf-info">
+          <!-- ✏️ แก้ชื่องาน และ tag ประเภทงานได้เลย -->
+          <div class="pf-title">MV เพลง indie</div>
+          <div class="pf-tag">Music Video · Premium</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ESTIMATOR -->
+<section id="estimate">
+  <div class="fade-in">
+    <div class="section-label">ประเมินราคา</div>
+    <div class="section-title">เช็กราคาก่อนสั่ง</div>
+    <p class="section-sub">บอกรายละเอียดงานแล้วดูราคาประมาณทันที — ฟรี ไม่มีผูกมัด</p>
+  </div>
+
+  <div class="estimate-wrap fade-in">
+    <div class="estimate-form-wrap">
+      <div class="form-group">
+        <label class="form-label">ประเภทคลิป</label>
+        <div class="chip-group" id="typeChips">
+          <div class="chip active" data-val="reels">Reels / TikTok</div>
+          <div class="chip" data-val="youtube">YouTube / Vlog</div>
+          <div class="chip" data-val="event">Event / งานแต่ง</div>
+          <div class="chip" data-val="mv">MV / Commercial</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">ความยาวคลิป</label>
+        <select class="form-control" id="duration" onchange="calcPrice()">
+          <option value="30">≤ 30 วินาที</option>
+          <option value="60" selected>≤ 1 นาที</option>
+          <option value="180">1–3 นาที</option>
+          <option value="300">3–5 นาที</option>
+          <option value="600">5–10 นาที</option>
+          <option value="1200">10–20 นาที</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">สิ่งที่ต้องการเพิ่ม</label>
+        <div class="chip-group" id="addons">
+          <div class="chip" data-val="sub" data-price="50">Subtitle</div>
+          <div class="chip" data-val="color" data-price="80">Color grading</div>
+          <div class="chip" data-val="motion" data-price="120">Motion text</div>
+          <div class="chip" data-val="sound" data-price="100">Sound design</div>
+          <div class="chip" data-val="thumbnail" data-price="60">Thumbnail</div>
+          <div class="chip" data-val="fast" data-price="150">ด่วน 24 ชม.</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">คุณภาพงาน</label>
+        <select class="form-control" id="quality" onchange="calcPrice()">
+          <option value="1">Standard (1080p)</option>
+          <option value="1.3">Professional (4K)</option>
+          <option value="1.6">Cinema grade (4K RAW)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="estimate-result">
+      <div class="result-card">
+        <div class="result-label">ราคาประมาณ</div>
+        <div class="result-price" id="resultPrice">฿149</div>
+        <div class="result-note">ราคาขึ้นอยู่กับความซับซ้อน — ยืนยันอีกครั้งหลังคุยกัน</div>
+        <div class="result-breakdown" id="breakdown">
+          <div class="breakdown-item"><span>ราคาฐาน</span><span id="baseVal">฿149</span></div>
+        </div>
+        <div class="result-days">
+          ⏱ เวลาทำงานประมาณ <strong id="daysVal">1–2</strong> &nbsp;วัน
+        </div>
+        <button class="btn-primary" style="width:100%;justify-content:center;" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">
+          สั่งงานตามราคานี้ →
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-card fade-in">
+    <div class="section-label" style="text-align:center;">ติดต่อ</div>
+    <div class="contact-title">พร้อมรับงานคุณแล้ว</div>
+    <p class="contact-sub">ส่ง brief มาเลย — ตอบเร็ว ราคาโอเค เริ่มงานได้ทันที</p>
+    <div class="contact-links">
+      <a href="https://line.me" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19.952 12.975C19.952 8.562 15.522 5 10 5S0 8.562 0 12.975c0 3.98 3.528 7.318 8.296 7.949.323.07.762.213.873.49.1.25.065.643.032.897l-.14.85c-.043.25-.198.976.854.531 1.052-.444 5.673-3.342 7.742-5.72C19.195 15.923 19.952 14.52 19.952 12.975z"/></svg>
+        Line OA
+      </a>
+      <a href="https://instagram.com" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+        Instagram
+      </a>
+      <a href="/cdn-cgi/l/email-protection#f28287949497809b819a9ab2959f939b9edc919d9f" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,12 2,6"/></svg>
+        Email
+      </a>
+      <a href="#" class="contact-link">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/></svg>
+        Discord
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-text">© 2025 pufferishh — all rights reserved</div>
+  <div class="footer-logo">pufferishh<span>.</span></div>
+  <div class="footer-text">ตัดต่อวิดีโอ freelance 🎬</div>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ── PRICE CALCULATOR ──
+const basePrice = {
+  reels: { 30: 149, 60: 149, 180: 249, 300: 349, 600: 499, 1200: 699 },
+  youtube: { 30: 199, 60: 249, 180: 349, 300: 449, 600: 599, 1200: 799 },
+  event: { 30: 299, 60: 399, 180: 549, 300: 699, 600: 899, 1200: 1099 },
+  mv: { 30: 399, 60: 549, 180: 699, 300: 899, 600: 1099, 1200: 1399 }
+};
+
+const deliveryDays = {
+  30: '1–2', 60: '2–3', 180: '2–3', 300: '3–4', 600: '4–5', 1200: '5–7'
+};
+
+let currentType = 'reels';
+let activeAddons = [];
+
+// Chip toggle for type
+document.getElementById('typeChips').querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.getElementById('typeChips').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentType = chip.dataset.val;
+    calcPrice();
+  });
+});
+
+// Chip toggle for addons
+document.getElementById('addons').querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    chip.classList.toggle('active');
+    const val = chip.dataset.val;
+    if (chip.classList.contains('active')) {
+      if (!activeAddons.includes(val)) activeAddons.push(val);
+    } else {
+      activeAddons = activeAddons.filter(a => a !== val);
+    }
+    calcPrice();
+  });
+});
+
+function calcPrice() {
+  const dur = document.getElementById('duration').value;
+  const qual = parseFloat(document.getElementById('quality').value);
+  
+  let base = basePrice[currentType][dur] || 149;
+  let addonTotal = 0;
+  
+  document.getElementById('addons').querySelectorAll('.chip.active').forEach(chip => {
+    addonTotal += parseInt(chip.dataset.price || 0);
+  });
+
+  // Fast delivery doubles base if checked
+  let isFast = activeAddons.includes('fast');
+  let total = Math.round((base + addonTotal) * qual);
+  
+  document.getElementById('resultPrice').textContent = '฿' + total.toLocaleString();
+  document.getElementById('baseVal').textContent = '฿' + base.toLocaleString();
+  document.getElementById('daysVal').textContent = isFast ? '1' : deliveryDays[dur];
+  
+  // Rebuild breakdown
+  const bd = document.getElementById('breakdown');
+  bd.innerHTML = `<div class="breakdown-item"><span>ราคาฐาน</span><span>฿${base.toLocaleString()}</span></div>`;
+  
+  document.getElementById('addons').querySelectorAll('.chip.active').forEach(chip => {
+    const p = parseInt(chip.dataset.price || 0);
+    if (p > 0) {
+      bd.innerHTML += `<div class="breakdown-item"><span>${chip.dataset.val === 'sub' ? 'Subtitle' : chip.dataset.val === 'color' ? 'Color grading' : chip.dataset.val === 'motion' ? 'Motion text' : chip.dataset.val === 'sound' ? 'Sound design' : chip.dataset.val === 'thumbnail' ? 'Thumbnail' : 'ด่วน 24 ชม.'}</span><span>+฿${p}</span></div>`;
+    }
+  });
+  
+  if (qual > 1) {
+    bd.innerHTML += `<div class="breakdown-item"><span>คุณภาพ ${qual === 1.3 ? '4K' : 'Cinema'}</span><span>×${qual}</span></div>`;
+  }
+}
+
+// ── SCROLL ANIMATIONS ──
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.class
